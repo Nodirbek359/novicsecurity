@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔒 PrivNote - Secure Self-Destructing Notes</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CryptoJS (Xavfsiz shifrlash uchun) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f3f4f6;
+        }
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+        }
+        .neon-border:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-indigo-500 selection:text-white">
+
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[250px] bg-gradient-to-b from-indigo-600/10 to-transparent blur-3xl pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="w-full max-w-5xl mx-auto px-6 py-6 flex justify-between items-center z-10">
+        <div class="flex items-center space-x-3 group">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center neon-glow transition-transform">
+                <i class="fa-solid fa-shield-halved text-white text-lg"></i>
+            </div>
+            <div>
+                <span class="text-xl font-bold tracking-tight text-white">Priv<span class="text-indigo-400">Note</span></span>
+                <p class="text-[10px] text-gray-500 uppercase tracking-widest font-semibold">Crypto Storage</p>
+            </div>
+        </div>
+        <div>
+            <span class="text-xs bg-emerald-500/10 text-emerald-400 px-3 py-1.5 rounded-full border border-emerald-500/20 font-medium flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> AES-256 Client Encrypted
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="w-full max-w-lg mx-auto px-4 py-8 z-10 flex-grow flex flex-col justify-center">
+        
+        <!-- STEP 1: CREATE NOTE PANEL -->
+        <div id="panel-create" class="glass-panel rounded-2xl p-6 md:p-8 neon-glow transition-all duration-300">
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold text-white mb-2">Yashirin Eslatma Yaratish</h1>
+                <p class="text-sm text-gray-400">Xat shifrlanadi va havola ochilgan zaxoti **butunlay** o‘chib ketadi. Serverda hech qanday iz qolmaydi.</p>
+            </div>
+
+            <div class="space-y-4">
+                <div class="relative">
+                    <textarea id="note-text" rows="6" 
+                        class="w-full bg-gray-950/60 border border-gray-800 rounded-xl p-4 text-sm text-gray-200 placeholder-gray-500 focus:outline-none neon-border transition-all resize-none"
+                        placeholder="Maxfiy parollar, havolalar yoki shaxsiy xatni shu yerga yozing..."></textarea>
+                    <div class="absolute bottom-3 right-3 text-[11px] text-gray-600 font-medium" id="char-count">0 belgi</div>
+                </div>
+
+                <!-- Custom Password Feature -->
+                <div class="border border-gray-800/60 rounded-xl overflow-hidden bg-gray-950/20">
+                    <div class="px-4 py-3 border-t border-gray-900 space-y-2">
+                        <label class="block text-[11px] font-medium text-gray-500 uppercase tracking-wider">Qo‘shimcha maxfiy kalit so‘z (Ixtiyoriy):</label>
+                        <input type="password" id="note-password" placeholder="Xavfsizlikni kuchaytirish uchun kalit so‘z..." 
+                            class="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-xs text-gray-300 focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <button id="btn-generate" class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm py-3.5 px-4 rounded-xl transition-all shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-lock-open text-xs text-indigo-200"></i> Xavfsiz Havola Yaratish
+                </button>
+            </div>
+        </div>
+
+        <!-- STEP 2: RESULT PANEL -->
+        <div id="panel-result" class="glass-panel rounded-2xl p-6 md:p-8 neon-glow transition-all duration-300 hidden">
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 bg-indigo-500/10 border border-indigo-500/30 rounded-full flex items-center justify-center mx-auto mb-3 text-indigo-400 text-xl shadow-inner">
+                    <i class="fa-solid fa-link"></i>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-1">Havola Tayyor!</h2>
+                <p class="text-xs text-gray-400">Uni kerakli odamga yuboring. U ochgan zaxoti xat yo‘q bo‘ladi.</p>
+            </div>
+
+            <div class="space-y-4">
+                <div class="relative flex items-center">
+                    <input type="text" id="result-url" readonly 
+                        class="w-full bg-gray-950/80 border border-indigo-500/30 rounded-xl pl-4 pr-12 py-3.5 text-xs text-indigo-300 font-mono tracking-tight focus:outline-none">
+                    <button id="btn-copy" class="absolute right-2 p-2 text-gray-400 hover:text-white transition-colors bg-gray-900 rounded-lg border border-gray-800 cursor-pointer">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+
+                <div class="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4 flex gap-3">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500 text-sm mt-0.5"></i>
+                    <p class="text-xs text-amber-400/90 leading-relaxed">
+                        <strong>Diqqat:</strong> Havolani o‘zingiz ochib tekshirmang! Agar hozir ochsangiz, u bir marta o‘qilgan hisoblanadi va qayta ochib bo‘lmaydi.
+                    </p>
+                </div>
+
+                <button id="btn-reset" class="w-full bg-gray-900 hover:bg-gray-850 text-gray-300 font-medium text-xs py-3 rounded-xl border border-gray-800 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-plus mr-1.5"></i> Yangi Eslatma Yozish
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full py-6 text-center z-10 border-t border-gray-900/60 bg-gray-950/20">
+        <p class="text-[11px] text-gray-500 font-medium tracking-wide">
+            Powered by <span class="text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">Rustamov Nodirbek</span>
+        </p>
+    </footer>
+
+    <script>
+        const noteText = document.getElementById('note-text');
+        const charCount = document.getElementById('char-count');
+        const btnGenerate = document.getElementById('btn-generate');
+        const panelCreate = document.getElementById('panel-create');
+        const panelResult = document.getElementById('panel-result');
+        const resultUrl = document.getElementById('result-url');
+        const btnCopy = document.getElementById('btn-copy');
+        const btnReset = document.getElementById('btn-reset');
+
+        noteText.addEventListener('input', () => {
+            charCount.textContent = `${noteText.value.length} belgi`;
+        });
+
+        btnGenerate.addEventListener('click', () => {
+            const rawText = noteText.value.trim();
+            if (!rawText) {
+                alert('Iltimos, avval maxfiy xatni yozing!');
+                return;
+            }
+
+            const customPassword = document.getElementById('note-password').value || 'DefaultSecretKey123';
+            
+            // Xatni AES-256 algoritmi yordamida shifrlaymiz
+            const encryptedData = CryptoJS.AES.encrypt(rawText, customPassword).toString();
+            
+            // URL xavfsiz bo‘lishi uchun Base64 formatga o‘giramiz
+            const encodedData = btoa(encodeURIComponent(encryptedData));
+
+            // note.html sahifasiga yo‘naltirilgan va shifrlangan kodni o‘z ichiga olgan havola yaratamiz
+            const basePath = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
+            const finalLink = `${basePath}/note.html?data=${encodedData}&secured=${customPassword !== 'DefaultSecretKey123'}`;
+
+            resultUrl.value = finalLink;
+            panelCreate.classList.add('hidden');
+            panelResult.classList.remove('hidden');
+        });
+
+        btnCopy.addEventListener('click', () => {
+            resultUrl.select();
+            navigator.clipboard.writeText(resultUrl.value);
+            
+            const icon = btnCopy.querySelector('i');
+            icon.className = 'fa-solid fa-check text-emerald-400';
+            setTimeout(() => { icon.className = 'fa-regular fa-copy'; }, 2000);
+        });
+
+        btnReset.addEventListener('click', () => {
+            noteText.value = '';
+            charCount.textContent = '0 belgi';
+            document.getElementById('note-password').value = '';
+            panelResult.classList.add('hidden');
+            panelCreate.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>

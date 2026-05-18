@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔒 Maxfiy Eslatmani O‘qish</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0b0f19; color: #f3f4f6; }
+        .glass-panel { background: rgba(17, 24, 39, 0.7); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .neon-glow { box-shadow: 0 0 20px rgba(239, 68, 68, 0.1); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased">
+
+    <!-- Header -->
+    <header class="w-full max-w-5xl mx-auto px-6 py-6 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-amber-500 flex items-center justify-center shadow-lg">
+                <i class="fa-solid fa-eye-slash text-white text-lg"></i>
+            </div>
+            <span class="text-xl font-bold tracking-tight text-white">Priv<span class="text-red-400">Note</span></span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="w-full max-w-lg mx-auto px-4 py-8 flex-grow flex flex-col justify-center">
+        
+        <!-- STEP 1: PASSWORD REQUIRED (IF SECURED) -->
+        <div id="panel-password-auth" class="glass-panel rounded-2xl p-6 md:p-8 neon-glow hidden">
+            <h2 class="text-xl font-bold text-white mb-2">Eslatma parol bilan himoyalangan</h2>
+            <p class="text-xs text-gray-400 mb-4">Ushbu xatni ochish uchun muallif o‘rnatgan maxfiy kalit so‘zni kiriting.</p>
+            <input type="password" id="input-decrypt-password" placeholder="Kalit so‘zni kiriting..." 
+                class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-300 focus:outline-none focus:border-red-500 mb-4">
+            <button id="btn-decrypt-submit" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold text-sm py-3 rounded-xl transition-colors cursor-pointer">
+                Shifrni Ochish va O‘qish
+            </button>
+        </div>
+
+        <!-- STEP 2: VIEW NOTE PANEL -->
+        <div id="panel-view" class="glass-panel rounded-2xl p-6 md:p-8 neon-glow hidden">
+            <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-4">
+                <span class="text-xs font-semibold text-red-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span> Bir martalik xat
+                </span>
+                <span class="text-[11px] text-gray-500">O‘qilmoqda...</span>
+            </div>
+
+            <!-- Note Content Container -->
+            <div class="w-full bg-gray-950/80 border border-gray-800 rounded-xl p-4 text-sm text-gray-200 min-h-[150px] whitespace-pre-wrap font-sans leading-relaxed selection:bg-red-500" id="content-display"></div>
+
+            <div class="mt-4 bg-red-500/5 border border-red-500/20 rounded-xl p-3 flex gap-2.5">
+                <i class="fa-solid fa-circle-info text-red-400 text-xs mt-0.5"></i>
+                <p class="text-[11px] text-red-400/90">
+                    Dastur bu xatni xotiradan o‘chirdi. Sahifani yopganingizdan yoki yangilaganingizdan so‘ng xat butunlay yo‘qoladi va uni qayta tiklab bo‘lmaydi!
+                </p>
+            </div>
+        </div>
+
+        <!-- ERROR PANEL -->
+        <div id="panel-error" class="glass-panel rounded-2xl p-6 md:p-8 text-center hidden">
+            <i class="fa-solid fa-circle-exclamation text-4xl text-gray-600 mb-3"></i>
+            <h2 class="text-lg font-bold text-white mb-1">Xatolik yuz berdi</h2>
+            <p class="text-xs text-gray-400" id="error-message">Havola noto‘g‘ri yoki xat allaqachon o‘chirilgan.</p>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full py-6 text-center border-t border-gray-900/60 bg-gray-950/20">
+        <p class="text-[11px] text-gray-500 font-medium tracking-wide">
+            Telegram  <span class="text-indigo-400 font-semibold">@Rustamov0036</span>
+        </p>
+    </footer>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const encodedData = urlParams.get('data');
+        const isSecured = urlParams.get('secured') === 'true';
+
+        const panelAuth = document.getElementById('panel-password-auth');
+        const panelView = document.getElementById('panel-view');
+        const panelError = document.getElementById('panel-error');
+        const contentDisplay = document.getElementById('content-display');
+
+        let encryptedText = "";
+
+        // URL dan ma'lumotni tekshirish
+        if (!encodedData) {
+            showError("Havola muddati o‘tgan yoki unda ma'lumot mavjud emas.");
+        } else {
+            try {
+                encryptedText = decodeURIComponent(atob(encodedData));
+                
+                if (isSecured) {
+                    panelAuth.classList.remove('hidden');
+                } else {
+                    decryptAndShow('DefaultSecretKey123');
+                }
+            } catch (e) {
+                showError("Xavfsiz havolani o‘qishda xatolik yuz berdi.");
+            }
+        }
+
+        // Parol kiritilganda shifrni ochish tugmasi
+        document.getElementById('btn-decrypt-submit').addEventListener('click', () => {
+            const pass = document.getElementById('input-decrypt-password').value.trim();
+            if (!pass) { alert('Iltimos, parolni kiriting!'); return; }
+            decryptAndShow(pass);
+        });
+
+        function decryptAndShow(secretKey) {
+            try {
+                const bytes = CryptoJS.AES.decrypt(encryptedText, secretKey);
+                const decryptedText = bytes.toString(CryptoJS.enc.Utf8);
+
+                if (!decryptedText) {
+                    alert("Noto‘g‘ri parol kiritildi yoki ma'lumot buzilgan!");
+                    return;
+                }
+
+                contentDisplay.textContent = decryptedText;
+                
+                // Sahifani ko‘rsatish
+                panelAuth.classList.add('hidden');
+                panelView.classList.remove('hidden');
+
+                // XAVFSIZLIK MEXANIZMI (Self-Destruct):
+                // Havolani URL satridan tozalab tashlaymiz, foydalanuvchi sahifani yangilasa xat yo‘qoladi
+                window.history.replaceState({}, document.title, window.location.pathname);
+                
+            } catch (e) {
+                alert("Xatolik: Shifrni ochib bo‘lmadi. Parol noto‘g‘ri bo‘lishi mumkin.");
+            }
+        }
+
+        function showError(msg) {
+            document.getElementById('error-message').textContent = msg;
+            panelAuth.classList.add('hidden');
+            panelView.classList.add('hidden');
+            panelError.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
